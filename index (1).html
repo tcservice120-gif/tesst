@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhoneBill Pro - ระบบจัดการค่าบริการโทรศัพท์</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>body { font-family: 'Kanit', sans-serif; }</style>
+</head>
+<body class="bg-slate-50 min-h-screen text-slate-800 flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-indigo-900 text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="bg-indigo-600 p-2 rounded-xl text-white">
+                    <i class="fa-solid fa-phone-volume text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold">PhoneBill Pro</h1>
+                    <p class="text-xs text-indigo-300">ระบบตรวจสอบและจัดการค่าโทรศัพท์</p>
+                </div>
+            </div>
+
+            <!-- Role Switcher -->
+            <div class="flex bg-indigo-950/60 p-1 rounded-xl border border-indigo-700/50">
+                <button id="btn-user-role" onclick="switchRole('user')" class="px-4 py-1.5 rounded-lg text-sm font-medium bg-indigo-600 text-white shadow">
+                    <i class="fa-solid fa-user mr-1.5"></i> ผู้ใช้งาน (User)
+                </button>
+                <button id="btn-admin-role" onclick="switchRole('admin')" class="px-4 py-1.5 rounded-lg text-sm font-medium text-indigo-200 hover:text-white">
+                    <i class="fa-solid fa-user-shield mr-1.5"></i> ผู้ดูแลระบบ (Admin)
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-8">
+
+        <!-- ==================== USER PANEL ==================== -->
+        <section id="panel-user" class="space-y-6">
+            <!-- Search Banner -->
+            <div class="bg-gradient-to-r from-indigo-600 to-violet-600 rounded-3xl p-6 md:p-10 text-white shadow-xl relative overflow-hidden">
+                <div class="max-w-2xl space-y-4">
+                    <span class="bg-indigo-500/40 text-indigo-100 text-xs font-semibold px-3 py-1 rounded-full border border-indigo-300/30">
+                        <i class="fa-solid fa-bolt mr-1"></i> ตรวจสอบยอดได้รวดเร็วตลอด 24 ชม.
+                    </span>
+                    <h2 class="text-2xl md:text-3xl font-bold">ตรวจสอบยอดค่าบริการโทรศัพท์</h2>
+                    <p class="text-indigo-100 text-sm">กรอกหมายเลขโทรศัพท์ของคุณเพื่อดูยอดค้างชำระ และประวัติการชำระเงินย้อนหลัง</p>
+                    
+                    <div class="flex flex-col sm:flex-row gap-2 pt-2">
+                        <input type="text" id="user-search-phone" placeholder="กรอกเบอร์โทรศัพท์ เช่น 081-234-5678" 
+                            class="w-full px-4 py-3 rounded-2xl text-slate-900 focus:outline-none font-medium">
+                        <button onclick="searchUserPhone()" class="bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold px-6 py-3 rounded-2xl shadow transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-magnifying-glass"></i> ค้นหาข้อมูล
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-2 text-xs text-indigo-200 flex-wrap pt-1">
+                        <span>เบอร์ทดสอบ:</span>
+                        <button onclick="fillDemoPhone('081-234-5678')" class="bg-white/10 hover:bg-white/20 px-2.5 py-1 rounded-lg border border-white/20">081-234-5678 (มีค้างจ่าย)</button>
+                        <button onclick="fillDemoPhone('089-876-5432')" class="bg-white/10 hover:bg-white/20 px-2.5 py-1 rounded-lg border border-white/20">089-876-5432 (จ่ายครบแล้ว)</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Result View -->
+            <div id="user-result-area" class="hidden space-y-6">
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                    <div class="flex items-center space-x-4">
+                        <div class="w-14 h-14 bg-indigo-100 rounded-2xl flex items-center justify-center text-indigo-600 text-2xl font-bold">
+                            <i class="fa-solid fa-user"></i>
+                        </div>
+                        <div>
+                            <h3 id="user-disp-name" class="text-xl font-bold text-slate-900">คุณ สมชาย ใจดี</h3>
+                            <p id="user-disp-phone" class="text-slate-500 font-semibold text-sm">081-234-5678</p>
+                        </div>
+                    </div>
+
+                    <div id="user-summary-badge" class="bg-red-50 border border-red-200 rounded-2xl p-4 flex items-center gap-6">
+                        <div>
+                            <p class="text-xs font-semibold text-red-600 uppercase">ยอดรวมค้างชำระทั้งหมด</p>
+                            <p id="user-total-due" class="text-3xl font-extrabold text-red-600">1,180.00 บาท</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="border-b border-slate-200 flex bg-slate-50">
+                        <button id="user-tab-unpaid-btn" onclick="switchUserTab('unpaid')" class="flex-1 py-4 px-6 text-center font-semibold text-indigo-600 border-b-2 border-indigo-600">
+                            <i class="fa-solid fa-triangle-exclamation mr-2"></i>รายการค้างชำระ (<span id="count-unpaid">0</span>)
+                        </button>
+                        <button id="user-tab-paid-btn" onclick="switchUserTab('paid')" class="flex-1 py-4 px-6 text-center font-medium text-slate-500 hover:text-slate-800">
+                            <i class="fa-solid fa-clock-rotate-left mr-2"></i>ประวัติการชำระเงินที่ผ่านมา
+                        </button>
+                    </div>
+
+                    <div class="p-6">
+                        <div id="user-tab-unpaid" class="space-y-4">
+                            <div id="user-unpaid-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                            <div id="user-unpaid-empty" class="hidden text-center py-12 text-slate-400 space-y-2">
+                                <div class="w-16 h-16 bg-emerald-100 text-emerald-500 rounded-full flex items-center justify-center mx-auto text-3xl">
+                                    <i class="fa-solid fa-check"></i>
+                                </div>
+                                <h4 class="text-lg font-bold text-slate-700">ไม่มียอดค้างชำระ</h4>
+                                <p class="text-sm">คุณชำระค่าบริการตรงเวลาทั้งหมด ขอบคุณครับ</p>
+                            </div>
+                        </div>
+
+                        <div id="user-tab-paid" class="hidden space-y-4">
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-sm text-slate-600">
+                                    <thead class="bg-slate-100 text-slate-700 font-semibold text-xs">
+                                        <tr>
+                                            <th class="py-3 px-4">รอบบิลเดือน</th>
+                                            <th class="py-3 px-4">วันที่ชำระ</th>
+                                            <th class="py-3 px-4">ช่องทาง</th>
+                                            <th class="py-3 px-4">จำนวนเงิน</th>
+                                            <th class="py-3 px-4 text-right">สถานะ</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="user-paid-list-table" class="divide-y divide-slate-100"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== ADMIN PANEL ==================== -->
+        <section id="panel-admin" class="hidden space-y-6">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-chart-line text-indigo-600"></i> แดชบอร์ดผู้ดูแลระบบ (Admin Panel)
+                    </h2>
+                    <p class="text-slate-500 text-sm">จัดการข้อมูลเบอร์โทรศัพท์ ออกบิลค่าบริการ และอัปเดตสถานะชำระเงิน</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button onclick="resetSystemData()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-4 py-2.5 rounded-xl transition">
+                        <i class="fa-solid fa-rotate-left mr-1"></i> รีเซ็ตข้อมูล
+                    </button>
+                    <button onclick="openModal('modal-add-bill')" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow transition">
+                        <i class="fa-solid fa-plus mr-1"></i> ออกบิลใหม่
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stats Overview -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-400 uppercase">ยอดค้างชำระรวมทั้งระบบ</p>
+                        <p id="admin-stat-total-overdue" class="text-2xl font-bold text-red-600 mt-1">0.00 บาท</p>
+                    </div>
+                    <div class="w-12 h-12 bg-red-100 text-red-600 rounded-xl flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-coins"></i>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-400 uppercase">เบอร์โทรศัพท์ในระบบ</p>
+                        <p id="admin-stat-total-phones" class="text-2xl font-bold text-slate-800 mt-1">0 เบอร์</p>
+                    </div>
+                    <div class="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-users"></i>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-400 uppercase">บิลค้างชำระ</p>
+                        <p id="admin-stat-unpaid-count" class="text-2xl font-bold text-amber-600 mt-1">0 รายการ</p>
+                    </div>
+                    <div class="w-12 h-12 bg-amber-100 text-amber-600 rounded-xl flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-clock"></i>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-400 uppercase">รับชำระแล้วรวม</p>
+                        <p id="admin-stat-paid-amount" class="text-2xl font-bold text-emerald-600 mt-1">0.00 บาท</p>
+                    </div>
+                    <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-xl flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-circle-check"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Admin Tables -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="border-b border-slate-200 flex bg-slate-50">
+                    <button id="admin-subtab-bills-btn" onclick="switchAdminTab('bills')" class="py-3.5 px-6 font-semibold text-indigo-600 border-b-2 border-indigo-600 text-sm">
+                        <i class="fa-solid fa-file-invoice mr-2"></i>รายการบิลทั้งหมด
+                    </button>
+                    <button id="admin-subtab-users-btn" onclick="switchAdminTab('users')" class="py-3.5 px-6 font-medium text-slate-500 hover:text-slate-800 text-sm">
+                        <i class="fa-solid fa-address-book mr-2"></i>รายชื่อผู้ใช้งาน & เบอร์โทรศัพท์
+                    </button>
+                </div>
+
+                <div class="p-6">
+                    <div id="admin-subtab-bills" class="space-y-4">
+                        <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+                            <input type="text" id="admin-search-bill" oninput="renderAdminBills()" placeholder="ค้นหาตามเบอร์ หรือ ชื่อ..." 
+                                class="w-full sm:w-80 px-4 py-2 rounded-xl border border-slate-300 text-sm">
+                            <select id="admin-filter-status" onchange="renderAdminBills()" class="w-full sm:w-auto px-4 py-2 rounded-xl border border-slate-300 text-sm">
+                                <option value="ALL">สถานะทั้งหมด</option>
+                                <option value="UNPAID">ค้างชำระเท่านั้น</option>
+                                <option value="PAID">ชำระแล้วเท่านั้น</option>
+                            </select>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm text-slate-600">
+                                <thead class="bg-slate-100 text-slate-700 font-semibold text-xs uppercase">
+                                    <tr>
+                                        <th class="py-3 px-4">เบอร์โทรศัพท์</th>
+                                        <th class="py-3 px-4">ชื่อลูกค้า</th>
+                                        <th class="py-3 px-4">รอบเดือน</th>
+                                        <th class="py-3 px-4">วันครบกำหนด</th>
+                                        <th class="py-3 px-4">ยอดเงิน (บาท)</th>
+                                        <th class="py-3 px-4">สถานะ</th>
+                                        <th class="py-3 px-4 text-center">จัดการ</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-bills-tbody" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div id="admin-subtab-users" class="hidden space-y-4">
+                        <div class="flex justify-between items-center">
+                            <h3 class="font-bold text-slate-800">จัดการข้อมูลเบอร์โทรศัพท์</h3>
+                            <button onclick="openModal('modal-add-user')" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">
+                                <i class="fa-solid fa-user-plus mr-1"></i> เพิ่มเบอร์ใหม่
+                            </button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm text-slate-600">
+                                <thead class="bg-slate-100 text-slate-700 font-semibold text-xs uppercase">
+                                    <tr>
+                                        <th class="py-3 px-4">เบอร์โทรศัพท์</th>
+                                        <th class="py-3 px-4">ชื่อ-นามสกุล</th>
+                                        <th class="py-3 px-4">วันที่ลงทะเบียน</th>
+                                        <th class="py-3 px-4 text-center">การกระทำ</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-users-tbody" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 mt-auto py-6">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-400">
+            <p>© 2026 PhoneBill Pro System — สถาปัตยกรรมระบบจัดการค่าบริการโทรศัพท์</p>
+        </div>
+    </footer>
+
+    <!-- Payment Modal -->
+    <div id="modal-pay" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl relative">
+            <button onclick="closeModal('modal-pay')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 text-xl">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div class="text-center space-y-2">
+                <div class="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto text-xl font-bold">
+                    <i class="fa-solid fa-qrcode"></i>
+                </div>
+                <h3 class="text-xl font-bold text-slate-900">ชำระเงินบิลประจำเดือน</h3>
+                <p id="modal-pay-subtitle" class="text-slate-500 text-xs">มกราคม 2569 — ยอด 590.00 บาท</p>
+            </div>
+
+            <div class="bg-slate-50 p-6 rounded-2xl border border-slate-200 text-center space-y-3">
+                <p class="text-xs font-semibold text-slate-500 uppercase">สแกนผ่าน PromptPay / Mobile Banking</p>
+                <div class="w-40 h-40 bg-indigo-900 text-white mx-auto rounded-xl flex flex-col items-center justify-center p-4 shadow-md">
+                    <i class="fa-solid fa-qrcode text-6xl"></i>
+                    <span class="text-xs mt-2">PromptPay QR</span>
+                </div>
+                <p class="text-xs text-slate-500">บัญชี: บมจ. โทรคมนาคมไทย (PhoneBill Pro)</p>
+            </div>
+
+            <button onclick="submitPayment()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 rounded-2xl shadow transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-circle-check"></i> ยืนยันว่าชำระเงินเรียบร้อยแล้ว
+            </button>
+        </div>
+    </div>
+
+    <!-- Add Bill Modal -->
+    <div id="modal-add-bill" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl relative">
+            <button onclick="closeModal('modal-add-bill')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 text-xl">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <h3 class="text-xl font-bold text-slate-900">ออกบิลค่าบริการใหม่</h3>
+            <form onsubmit="saveNewBill(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">เลือกเบอร์โทรศัพท์</label>
+                    <select id="form-bill-phone" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">รอบเดือนประจำบิล</label>
+                    <input type="text" id="form-bill-month" placeholder="เช่น มกราคม 2569" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">จำนวนเงิน (บาท)</label>
+                    <input type="number" step="0.01" id="form-bill-amount" placeholder="590.00" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">วันครบกำหนดชำระ</label>
+                    <input type="date" id="form-bill-duedate" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl shadow transition">
+                    สร้างบิลค่าบริการ
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add User Modal -->
+    <div id="modal-add-user" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl relative">
+            <button onclick="closeModal('modal-add-user')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 text-xl">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <h3 class="text-xl font-bold text-slate-900">เพิ่มเบอร์โทรศัพท์ใหม่</h3>
+            <form onsubmit="saveNewUser(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">หมายเลขโทรศัพท์</label>
+                    <input type="text" id="form-user-phone" placeholder="08X-XXX-XXXX" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อ-นามสกุล ผู้ถือสาย</label>
+                    <input type="text" id="form-user-name" placeholder="คุณ..." required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                </div>
+                <button type="submit" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-3 rounded-xl shadow transition">
+                    บันทึกเบอร์โทรศัพท์
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const INITIAL_USERS = [
+            { phone: "081-234-5678", name: "คุณ สมชาย ใจดี", registeredAt: "2025-01-10" },
+            { phone: "089-876-5432", name: "คุณ สมหญิง มีสุข", registeredAt: "2025-02-15" },
+            { phone: "090-111-2222", name: "คุณ อานนท์ รุ่งเรือง", registeredAt: "2025-05-20" }
+        ];
+
+        const INITIAL_BILLS = [
+            { id: 'BILL-101', phone: '081-234-5678', month: 'มกราคม 2569', amount: 590.00, dueDate: '2026-01-25', status: 'UNPAID', paidAt: null },
+            { id: 'BILL-102', phone: '081-234-5678', month: 'กุมภาพันธ์ 2569', amount: 590.00, dueDate: '2026-02-25', status: 'UNPAID', paidAt: null },
+            { id: 'BILL-100', phone: '081-234-5678', month: 'ธันวาคม 2568', amount: 590.00, dueDate: '2025-12-25', status: 'PAID', paidAt: '2025-12-20' },
+            { id: 'BILL-201', phone: '089-876-5432', month: 'มกราคม 2569', amount: 899.00, dueDate: '2026-01-25', status: 'PAID', paidAt: '2026-01-22' },
+            { id: 'BILL-202', phone: '089-876-5432', month: 'กุมภาพันธ์ 2569', amount: 899.00, dueDate: '2026-02-25', status: 'PAID', paidAt: '2026-02-24' },
+            { id: 'BILL-301', phone: '090-111-2222', month: 'กุมภาพันธ์ 2569', amount: 1250.00, dueDate: '2026-02-28', status: 'UNPAID', paidAt: null }
+        ];
+
+        let appUsers = JSON.parse(localStorage.getItem('pb_users')) || INITIAL_USERS;
+        let appBills = JSON.parse(localStorage.getItem('pb_bills')) || INITIAL_BILLS;
+        let currentPayingBillId = null;
+        let activeUserPhone = null;
+
+        function saveData() {
+            localStorage.setItem('pb_users', JSON.stringify(appUsers));
+            localStorage.setItem('pb_bills', JSON.stringify(appBills));
+            renderAdminStats();
+            renderAdminBills();
+            renderAdminUsers();
+            if(activeUserPhone) searchUserPhone(activeUserPhone);
+        }
+
+        function resetSystemData() {
+            if(confirm('คุณต้องการรีเซ็ตข้อมูลทั้งหมดกลับเป็นค่าเริ่มต้นหรือไม่?')) {
+                appUsers = INITIAL_USERS;
+                appBills = INITIAL_BILLS;
+                saveData();
+                alert('รีเซ็ตข้อมูลเรียบร้อยแล้ว');
+            }
+        }
+
+        function switchRole(role) {
+            const userPanel = document.getElementById('panel-user');
+            const adminPanel = document.getElementById('panel-admin');
+            const btnUser = document.getElementById('btn-user-role');
+            const btnAdmin = document.getElementById('btn-admin-role');
+
+            if (role === 'user') {
+                userPanel.classList.remove('hidden');
+                adminPanel.classList.add('hidden');
+                btnUser.className = "px-4 py-1.5 rounded-lg text-sm font-medium bg-indigo-600 text-white shadow";
+                btnAdmin.className = "px-4 py-1.5 rounded-lg text-sm font-medium text-indigo-200 hover:text-white";
+            } else {
+                userPanel.classList.add('hidden');
+                adminPanel.classList.remove('hidden');
+                btnAdmin.className = "px-4 py-1.5 rounded-lg text-sm font-medium bg-indigo-600 text-white shadow";
+                btnUser.className = "px-4 py-1.5 rounded-lg text-sm font-medium text-indigo-200 hover:text-white";
+                renderAdminStats();
+                renderAdminBills();
+                renderAdminUsers();
+            }
+        }
+
+        function fillDemoPhone(phone) {
+            document.getElementById('user-search-phone').value = phone;
+            searchUserPhone();
+        }
+
+        function searchUserPhone(forcedPhone = null) {
+            const inputPhone = forcedPhone || document.getElementById('user-search-phone').value.trim();
+            if (!inputPhone) {
+                alert('กรุณากรอกเบอร์โทรศัพท์');
+                return;
+            }
+
+            const user = appUsers.find(u => u.phone === inputPhone);
+            const userBills = appBills.filter(b => b.phone === inputPhone);
+
+            const resultArea = document.getElementById('user-result-area');
+            resultArea.classList.remove('hidden');
+            activeUserPhone = inputPhone;
+
+            document.getElementById('user-disp-phone').innerText = inputPhone;
+            document.getElementById('user-disp-name').innerText = user ? user.name : "ลูกค้าทั่วไป (ลงทะเบียนชั่วคราว)";
+
+            const unpaidBills = userBills.filter(b => b.status === 'UNPAID');
+            const paidBills = userBills.filter(b => b.status === 'PAID');
+            const totalDue = unpaidBills.reduce((sum, b) => sum + b.amount, 0);
+
+            document.getElementById('user-total-due').innerText = `${totalDue.toLocaleString('th-TH', {minimumFractionDigits:2})} บาท`;
+            document.getElementById('count-unpaid').innerText = unpaidBills.length;
+
+            const unpaidContainer = document.getElementById('user-unpaid-list');
+            const unpaidEmpty = document.getElementById('user-unpaid-empty');
+            unpaidContainer.innerHTML = '';
+
+            if (unpaidBills.length === 0) {
+                unpaidEmpty.classList.remove('hidden');
+            } else {
+                unpaidEmpty.classList.add('hidden');
+                unpaidBills.forEach(bill => {
+                    unpaidContainer.innerHTML += `
+                        <div class="border border-red-200 bg-red-50/40 rounded-2xl p-5 flex flex-col justify-between space-y-4">
+                            <div class="flex items-start justify-between">
+                                <div>
+                                    <span class="bg-red-100 text-red-700 text-xs font-bold px-2.5 py-1 rounded-md">ค้างชำระ</span>
+                                    <h4 class="text-lg font-bold text-slate-900 mt-2">รอบเดือน ${bill.month}</h4>
+                                    <p class="text-xs text-slate-500">กำหนดชำระ: ${bill.dueDate}</p>
+                                </div>
+                                <p class="text-xl font-extrabold text-red-600">${bill.amount.toLocaleString('th-TH', {minimumFractionDigits:2})} ฿</p>
+                            </div>
+                            <button onclick="openPayModal('${bill.id}')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold py-2.5 rounded-xl shadow transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-credit-card"></i> ชำระเงินทันที
+                            </button>
+                        </div>
+                    `;
+                });
+            }
+
+            const paidTable = document.getElementById('user-paid-list-table');
+            paidTable.innerHTML = '';
+            if (paidBills.length === 0) {
+                paidTable.innerHTML = `<tr><td colspan="5" class="text-center py-6 text-slate-400">ยังไม่มีประวัติการชำระเงิน</td></tr>`;
+            } else {
+                paidBills.forEach(bill => {
+                    paidTable.innerHTML += `
+                        <tr class="hover:bg-slate-50 transition">
+                            <td class="py-3 px-4 font-semibold text-slate-800">${bill.month}</td>
+                            <td class="py-3 px-4">${bill.paidAt || 'ชำระแล้ว'}</td>
+                            <td class="py-3 px-4"><span class="bg-slate-100 text-slate-600 text-xs px-2 py-0.5 rounded">PromptPay</span></td>
+                            <td class="py-3 px-4 font-bold text-slate-700">${bill.amount.toLocaleString('th-TH', {minimumFractionDigits:2})} ฿</td>
+                            <td class="py-3 px-4 text-right">
+                                <span class="bg-emerald-100 text-emerald-700 text-xs font-bold px-2.5 py-1 rounded-full"><i class="fa-solid fa-check mr-1"></i> จ่ายแล้ว</span>
+                            </td>
+                        </tr>
+                    `;
+                });
+            }
+        }
+
+        function switchUserTab(tab) {
+            const tabUnpaid = document.getElementById('user-tab-unpaid');
+            const tabPaid = document.getElementById('user-tab-paid');
+            const btnUnpaid = document.getElementById('user-tab-unpaid-btn');
+            const btnPaid = document.getElementById('user-tab-paid-btn');
+
+            if (tab === 'unpaid') {
+                tabUnpaid.classList.remove('hidden');
+                tabPaid.classList.add('hidden');
+                btnUnpaid.className = "flex-1 py-4 px-6 text-center font-semibold text-indigo-600 border-b-2 border-indigo-600";
+                btnPaid.className = "flex-1 py-4 px-6 text-center font-medium text-slate-500 hover:text-slate-800";
+            } else {
+                tabUnpaid.classList.add('hidden');
+                tabPaid.classList.remove('hidden');
+                btnPaid.className = "flex-1 py-4 px-6 text-center font-semibold text-indigo-600 border-b-2 border-indigo-600";
+                btnUnpaid.className = "flex-1 py-4 px-6 text-center font-medium text-slate-500 hover:text-slate-800";
+            }
+        }
+
+        function openPayModal(billId) {
+            currentPayingBillId = billId;
+            const bill = appBills.find(b => b.id === billId);
+            if (bill) {
+                document.getElementById('modal-pay-subtitle').innerText = `รอบเดือน ${bill.month} — ยอด ${bill.amount.toLocaleString('th-TH', {minimumFractionDigits:2})} บาท`;
+                openModal('modal-pay');
+            }
+        }
+
+        function submitPayment() {
+            if (currentPayingBillId) {
+                const billIndex = appBills.findIndex(b => b.id === currentPayingBillId);
+                if (billIndex !== -1) {
+                    appBills[billIndex].status = 'PAID';
+                    appBills[billIndex].paidAt = new Date().toISOString().split('T')[0];
+                    saveData();
+                    closeModal('modal-pay');
+                    alert('ชำระเงินสำเร็จแล้ว! ระบบทำการตัดยอดค้างชำระเรียบร้อยครับ');
+                }
+            }
+        }
+
+        function renderAdminStats() {
+            const totalOverdue = appBills.filter(b => b.status === 'UNPAID').reduce((sum, b) => sum + b.amount, 0);
+            const totalPaid = appBills.filter(b => b.status === 'PAID').reduce((sum, b) => sum + b.amount, 0);
+            const unpaidCount = appBills.filter(b => b.status === 'UNPAID').length;
+
+            document.getElementById('admin-stat-total-overdue').innerText = totalOverdue.toLocaleString('th-TH', {minimumFractionDigits:2}) + " บาท";
+            document.getElementById('admin-stat-total-phones').innerText = appUsers.length + " เบอร์";
+            document.getElementById('admin-stat-unpaid-count').innerText = unpaidCount + " รายการ";
+            document.getElementById('admin-stat-paid-amount').innerText = totalPaid.toLocaleString('th-TH', {minimumFractionDigits:2}) + " บาท";
+        }
+
+        function renderAdminBills() {
+            const tbody = document.getElementById('admin-bills-tbody');
+            const searchKeyword = document.getElementById('admin-search-bill').value.toLowerCase().trim();
+            const filterStatus = document.getElementById('admin-filter-status').value;
+
+            tbody.innerHTML = '';
+
+            const filteredBills = appBills.filter(bill => {
+                const user = appUsers.find(u => u.phone === bill.phone);
+                const userName = user ? user.name.toLowerCase() : '';
+                const matchesSearch = bill.phone.includes(searchKeyword) || userName.includes(searchKeyword);
+                const matchesStatus = filterStatus === 'ALL' || bill.status === filterStatus;
+                return matchesSearch && matchesStatus;
+            });
+
+            if (filteredBills.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-slate-400">ไม่พบรายการบิล</td></tr>`;
+                return;
+            }
+
+            filteredBills.forEach(bill => {
+                const user = appUsers.find(u => u.phone === bill.phone);
+                const isPaid = bill.status === 'PAID';
+                
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3 px-4 font-semibold text-slate-900">${bill.phone}</td>
+                        <td class="py-3 px-4">${user ? user.name : 'ลูกค้าทั่วไป'}</td>
+                        <td class="py-3 px-4">${bill.month}</td>
+                        <td class="py-3 px-4 text-xs text-slate-500">${bill.dueDate}</td>
+                        <td class="py-3 px-4 font-bold text-slate-800">${bill.amount.toLocaleString('th-TH', {minimumFractionDigits:2})}</td>
+                        <td class="py-3 px-4">
+                            <span class="${isPaid ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'} text-xs font-bold px-2.5 py-1 rounded-full">
+                                ${isPaid ? 'ชำระแล้ว' : 'ค้างชำระ'}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 text-center">
+                            <button onclick="toggleBillStatus('${bill.id}')" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg transition">
+                                สลับสถานะ
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function toggleBillStatus(billId) {
+            const bill = appBills.find(b => b.id === billId);
+            if (bill) {
+                bill.status = bill.status === 'PAID' ? 'UNPAID' : 'PAID';
+                bill.paidAt = bill.status === 'PAID' ? new Date().toISOString().split('T')[0] : null;
+                saveData();
+            }
+        }
+
+        function renderAdminUsers() {
+            const tbody = document.getElementById('admin-users-tbody');
+            const billPhoneSelect = document.getElementById('form-bill-phone');
+
+            tbody.innerHTML = '';
+            billPhoneSelect.innerHTML = '';
+
+            appUsers.forEach(user => {
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3 px-4 font-bold text-slate-900">${user.phone}</td>
+                        <td class="py-3 px-4">${user.name}</td>
+                        <td class="py-3 px-4 text-xs text-slate-500">${user.registeredAt}</td>
+                        <td class="py-3 px-4 text-center">
+                            <button onclick="deleteUser('${user.phone}')" class="text-red-500 hover:text-red-700 text-xs font-semibold">
+                                ลบ
+                            </button>
+                        </td>
+                    </tr>
+                `;
+
+                billPhoneSelect.innerHTML += `<option value="${user.phone}">${user.phone} - ${user.name}</option>`;
+            });
+        }
+
+        function saveNewBill(event) {
+            event.preventDefault();
+            const phone = document.getElementById('form-bill-phone').value;
+            const month = document.getElementById('form-bill-month').value.trim();
+            const amount = parseFloat(document.getElementById('form-bill-amount').value);
+            const dueDate = document.getElementById('form-bill-duedate').value;
+
+            const newBill = {
+                id: 'BILL-' + Math.floor(100 + Math.random() * 900),
+                phone,
+                month,
+                amount,
+                dueDate,
+                status: 'UNPAID',
+                paidAt: null
+            };
+
+            appBills.push(newBill);
+            saveData();
+            closeModal('modal-add-bill');
+            alert('ออกบิลเรียบร้อยแล้ว!');
+        }
+
+        function saveNewUser(event) {
+            event.preventDefault();
+            const phone = document.getElementById('form-user-phone').value.trim();
+            const name = document.getElementById('form-user-name').value.trim();
+
+            if (appUsers.some(u => u.phone === phone)) {
+                alert('เบอร์โทรศัพท์นี้มีในระบบแล้ว');
+                return;
+            }
+
+            appUsers.push({
+                phone,
+                name,
+                registeredAt: new Date().toISOString().split('T')[0]
+            });
+
+            saveData();
+            closeModal('modal-add-user');
+            alert('เพิ่มเบอร์โทรศัพท์เรียบร้อยแล้ว');
+        }
+
+        function deleteUser(phone) {
+            if (confirm(`คุณต้องการลบข้อมูลเบอร์ ${phone} และบิลทั้งหมดใช่หรือไม่?`)) {
+                appUsers = appUsers.filter(u => u.phone !== phone);
+                appBills = appBills.filter(b => b.phone !== phone);
+                saveData();
+            }
+        }
+
+        function switchAdminTab(tab) {
+            const subtabBills = document.getElementById('admin-subtab-bills');
+            const subtabUsers = document.getElementById('admin-subtab-users');
+            const btnBills = document.getElementById('admin-subtab-bills-btn');
+            const btnUsers = document.getElementById('admin-subtab-users-btn');
+
+            if (tab === 'bills') {
+                subtabBills.classList.remove('hidden');
+                subtabUsers.classList.add('hidden');
+                btnBills.className = "py-3.5 px-6 font-semibold text-indigo-600 border-b-2 border-indigo-600 text-sm";
+                btnUsers.className = "py-3.5 px-6 font-medium text-slate-500 hover:text-slate-800 text-sm";
+            } else {
+                subtabBills.classList.add('hidden');
+                subtabUsers.classList.remove('hidden');
+                btnUsers.className = "py-3.5 px-6 font-semibold text-indigo-600 border-b-2 border-indigo-600 text-sm";
+                btnBills.className = "py-3.5 px-6 font-medium text-slate-500 hover:text-slate-800 text-sm";
+            }
+        }
+
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            renderAdminStats();
+            renderAdminUsers();
+        });
+    </script>
+</body>
+</html>
